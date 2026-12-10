@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "GMV Counter — Akumulasi Sesi",
-  "short_name": "GMV Counter",
+  "name": "GMV Counter Amel — Akumulasi Sesi",
+  "short_name": "GMV Counter Amel",
   "description": "Hitung akumulasi GMV dan metrik performa dari empat sesi.",
   "lang": "id-ID",
   "start_url": "/",
