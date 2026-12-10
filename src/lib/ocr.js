@@ -168,7 +168,7 @@ const union = (list) => ({
 // The dashboard writes thousands as big integer digits followed by small
 // decimals and a small "K" ("6" + ".96" + "K" = 6,960). Tesseract tends to drop
 // the small part, so split the glyphs by height and read each part on its own.
-export async function readStatValue(region, io) {
+export async function readStatValue(region, io, { integerOnly = false } = {}) {
   const t = otsu(region.gray)
   const blobs = components(region).filter((b) => b.area >= 8 && b.h < region.height * 0.95 && b.w < region.width * 0.5)
   if (!blobs.length) return null
@@ -202,7 +202,6 @@ export async function readStatValue(region, io) {
     if (c != null && c - refTop < refH * 0.22) lastTall = x
   }
   const split = lastTall != null && extent.x1 - lastTall > refH * 0.5 ? lastTall + 1 : null
-  if (globalThis.process?.env?.DBG) console.error('  split', JSON.stringify({ extent, split, refH }))
 
   // Tesseract reads these bold digits best at roughly 25 px tall
   const read = async (box, glyphH, single = false) => {
@@ -212,6 +211,7 @@ export async function readStatValue(region, io) {
   const whole = await read(extent, refH)
   const wholeDigits = whole.replace(/\D/g, '')
   if (split == null) return wholeDigits ? Number(wholeDigits) : null
+  if (integerOnly) return null
 
   // Big digits are about 0.6 x their height wide ("1" is narrower, so round)
   const intCount = Math.max(1, Math.round((split - extent.x0) / (refH * 0.62)))
@@ -346,7 +346,8 @@ export async function analyzeDashboard(io) {
       // "Produk terjual di LIVE 137" sits right under the GMV amount; its number
       // is the first big glyph run on that line (the label text is smaller).
       const skuRect = clampRect({ x: label.bbox.x0 - h * 6, y: label.bbox.y1 + h * 4.2, w: h * 14, h: h * 3 }, io)
-      if (skuRect) sku = await readStatValue(await io.region(skuRect, 140), io)
+      // Products sold is a plain count, so a "K"-style read there is a misread
+      if (skuRect) sku = await readStatValue(await io.region(skuRect, 140), io, { integerOnly: true })
     }
 
     const last = words.filter((w) => centerX(w) > card.x0 && centerX(w) < card.x1 && w.bbox.y0 > label.bbox.y1 + h * 8

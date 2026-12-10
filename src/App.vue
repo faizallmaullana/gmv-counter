@@ -106,8 +106,8 @@ async function onPhotoSelected(index, event) {
     if (photo.file !== file) return
     const missing = []
     for (const { key, label } of fields) {
-      if (values[key] != null) sessions[index][key] = String(values[key])
-      else missing.push(label)
+      sessions[index][key] = values[key] != null ? String(values[key]) : ''
+      if (values[key] == null) missing.push(label)
     }
     photo.crop = crop
     photo.status = 'done'
